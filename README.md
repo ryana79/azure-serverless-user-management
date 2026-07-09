@@ -1,10 +1,10 @@
 # Azure Serverless User Management System
 
-A modern, serverless cloud application built with Azure Functions and Cosmos DB that demonstrates cloud engineering best practices for 2025. This project showcases skills in serverless architecture, Infrastructure as Code (IaC), CI/CD pipelines, and cloud-native development.
+A serverless user management application built with Azure Functions and Cosmos DB. It covers serverless architecture, Infrastructure as Code with Bicep, a GitHub Actions CI/CD pipeline, and Application Insights observability.
 
-> 📝 **Note**: The GitHub Actions workflow is configured for automated deployment but requires Azure credentials to execute. The application is already deployed and accessible via the live demo below.
+> **Note**: The GitHub Actions workflow is configured for automated deployment but requires Azure credentials to execute. The hosted frontend is linked below; the backend is provisioned on demand.
 
-## 🏗️ Architecture
+## Architecture
 
 ```mermaid
 graph TB
@@ -27,7 +27,7 @@ graph TB
     end
 ```
 
-## 🚀 Features
+## Features
 
 - **Serverless Architecture**: Azure Functions with HTTP triggers
 - **NoSQL Database**: Azure Cosmos DB with automatic indexing
@@ -37,11 +37,11 @@ graph TB
 - **Security**: Environment-based configuration, no hardcoded secrets
 - **Frontend**: Optional lightweight HTML/JS interface
 
-## 🌐 Demo
+## Demo
 
-**🖥️ Hosted frontend**: https://azure-user-manager.netlify.app (HTTPS + CDN, auto-deploys from this repo — see `docs/netlify-deployment.md`)
+**Hosted frontend**: https://azure-user-manager.netlify.app (HTTPS + CDN, auto-deploys from this repo; see `docs/netlify-deployment.md`)
 
-The Azure Functions backend is deployed on demand rather than kept running — provision your own instance with one Bicep deployment (see [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)), then point the frontend's API Configuration field at your Function App URL.
+The Azure Functions backend is deployed on demand rather than kept running. Provision your own instance with one Bicep deployment (see the [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)), then point the frontend's API Configuration field at your Function App URL.
 
 ### Try the API (against your deployment):
 
@@ -65,14 +65,14 @@ curl -X POST https://<your-function-app>.azurewebsites.net/api/user \
 - **Refresh Users**: View all users in real-time
 - **View Statistics**: See usage counters
 
-### 📱 **What You Can Do**:
-- ✅ **Create users** with name and email validation
-- ✅ **View all users** in JSON format or via the frontend
-- ✅ **Test error handling** with invalid data
-- ✅ **Monitor responses** with proper HTTP status codes
-- ✅ **Experience CORS-enabled** cross-origin requests
+### **What You Can Do**:
+- **Create users** with name and email validation
+- **View all users** in JSON format or via the frontend
+- **Test error handling** with invalid data
+- **Monitor responses** with proper HTTP status codes
+- **Experience CORS-enabled** cross-origin requests
 
-### 🔍 **API Response Examples**:
+### **API Response Examples**:
 
 **GET /api/users** returns:
 ```json
@@ -96,7 +96,7 @@ curl -X POST https://<your-function-app>.azurewebsites.net/api/user \
 }
 ```
 
-## 📊 API Reference
+## API Reference
 
 ### POST /user
 Store a new user in the database.
@@ -134,7 +134,7 @@ Retrieve all users from the database.
 ]
 ```
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 - **Runtime**: Python 3.11
 - **Serverless**: Azure Functions (v2)
@@ -144,7 +144,7 @@ Retrieve all users from the database.
 - **CI/CD**: GitHub Actions
 - **Frontend**: HTML/JavaScript (optional)
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Azure CLI installed and logged in
@@ -178,7 +178,7 @@ Retrieve all users from the database.
    func start
    ```
 
-## ☁️ Deployment
+## Deployment
 
 ### Option 1: Using Azure CLI (Recommended)
 
@@ -200,15 +200,15 @@ Retrieve all users from the database.
 
 The repository includes a complete CI/CD pipeline that demonstrates modern DevOps practices:
 
-**🔧 Always Runs (No Credentials Required):**
-- ✅ Code checkout and Python environment setup
-- ✅ Dependency installation and validation  
-- ✅ Python syntax checking and linting
-- ✅ Unit test execution (placeholder)
-- ✅ Infrastructure template validation (placeholder)
-- ✅ Build artifact creation and upload
+**Always runs (no credentials required):**
+- Code checkout and Python environment setup
+- Dependency installation and validation  
+- Python syntax checking and linting
+- Unit test execution (placeholder)
+- Infrastructure template validation (placeholder)
+- Build artifact creation and upload
 
-**☁️ Conditional Deployment (Requires Credentials):**
+**Conditional deployment (requires credentials):**
 The pipeline automatically detects if Azure credentials are available and only runs deployment jobs when properly configured.
 
 **To enable full deployment, configure these GitHub repository secrets:**
@@ -223,7 +223,7 @@ git push origin main
 # Or manually via GitHub Actions tab → "Run workflow"
 ```
 
-**💡 Demo Note:** The workflow will show successful CI capabilities even without Azure credentials, demonstrating professional DevOps practices for portfolio purposes.
+**Note:** The workflow runs CI successfully even without Azure credentials configured; the deploy step is skipped.
 
 ### Option 3: Using Visual Studio Code
 
@@ -231,7 +231,7 @@ git push origin main
 2. Sign in to Azure
 3. Right-click on function_app folder → "Deploy to Function App"
 
-## 🧪 Testing
+## Testing
 
 ### Using curl
 ```bash
@@ -250,7 +250,7 @@ Import the collection from `docs/postman_collection.json`
 ### Using the Frontend
 Open `frontend/index.html` in your browser or deploy to GitHub Pages.
 
-## 💰 Cost Estimate
+## Cost Estimate
 
 This project is designed to run on Azure's free tier:
 
@@ -261,23 +261,23 @@ This project is designed to run on Azure's free tier:
 
 **Total Monthly Cost: $0** (within free tier limits)
 
-## 🔐 Security Best Practices
+## Security Best Practices
 
-- ✅ No hardcoded secrets (environment variables only)
-- ✅ HTTPS-only endpoints
-- ✅ Input validation and sanitization
-- ✅ Proper error handling without information disclosure
-- ✅ Resource group isolation
-- ✅ Managed identity for inter-service authentication
+- No hardcoded secrets (environment variables only)
+- HTTPS-only endpoints
+- Input validation and sanitization
+- Proper error handling without information disclosure
+- Resource group isolation
+- Managed identity for inter-service authentication
 
-## 📈 Monitoring & Observability
+## Monitoring & Observability
 
 - **Application Insights**: Real-time monitoring and analytics
 - **Structured Logging**: JSON-formatted logs with correlation IDs
 - **Health Checks**: Automated endpoint validation in CI/CD
 - **Alerts**: Configured for function failures and high latency
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 cloud-project/
@@ -300,7 +300,7 @@ cloud-project/
 └── README.md                   # This file
 ```
 
-## 🏆 Skills Demonstrated
+## Skills Demonstrated
 
 This project showcases key skills expected for Cloud Engineer Interns in 2025:
 
@@ -312,7 +312,7 @@ This project showcases key skills expected for Cloud Engineer Interns in 2025:
 - **Security**: Secret management and secure coding practices
 - **Documentation**: Clear, comprehensive project documentation
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -320,10 +320,10 @@ This project showcases key skills expected for Cloud Engineer Interns in 2025:
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ---
 
-**Built with ❤️ for learning Azure cloud engineering** 
+**Built with  for learning Azure cloud engineering** 
