@@ -37,35 +37,27 @@ graph TB
 - **Security**: Environment-based configuration, no hardcoded secrets
 - **Frontend**: Optional lightweight HTML/JS interface
 
-## 🌐 Live Demo
+## 🌐 Demo
 
-**🔗 API Base URL**: `https://userapp-api-1748567549.azurewebsites.net`
+**🖥️ Hosted frontend**: https://azure-user-manager.netlify.app (HTTPS + CDN, auto-deploys from this repo — see `docs/netlify-deployment.md`)
 
-### Try the API Now:
+The Azure Functions backend is deployed on demand rather than kept running — provision your own instance with one Bicep deployment (see [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)), then point the frontend's API Configuration field at your Function App URL.
 
-#### 1. **Get All Users** (View existing data)
+### Try the API (against your deployment):
+
+#### 1. **Get All Users**
 ```bash
-curl https://userapp-api-1748567549.azurewebsites.net/api/users
+curl https://<your-function-app>.azurewebsites.net/api/users
 ```
 
 #### 2. **Create a New User**
 ```bash
-curl -X POST https://userapp-api-1748567549.azurewebsites.net/api/user \
+curl -X POST https://<your-function-app>.azurewebsites.net/api/user \
   -H "Content-Type: application/json" \
   -d '{"name": "Your Name", "email": "your.email@example.com"}'
 ```
 
-### 🖥️ **Frontend Demo**
-
-**Option 1: Live Demo **
-- 🚀 **Netlify URL**: `https://azure-user-manager.netlify.app](https://azureusermanager.com/` (Deploy following `docs/netlify-deployment.md`)
-- ✨ Fully hosted with HTTPS and CDN
-- 🔄 Auto-updates with repository changes
-
-**Option 2: Local Access**
-1. Download `frontend/index.html` from this repository
-2. Open it in your browser
-3. The API URL is pre-configured to point to the live demo
+**Or run it locally**: open `frontend/index.html` in a browser and set the API URL in the form.
 
 **Try these features**:
 - **Test Connection**: Verify API connectivity
