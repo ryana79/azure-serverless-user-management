@@ -41,7 +41,7 @@ graph TB
 
 **Hosted frontend**: https://azure-user-manager.netlify.app (HTTPS + CDN, auto-deploys from this repo; see `docs/netlify-deployment.md`)
 
-The Azure Functions backend is deployed on demand rather than kept running. Provision your own instance with one Bicep deployment (see the [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)), then point the frontend's API Configuration field at your Function App URL.
+The Azure Functions backend is deployed on demand rather than kept running. If that host is down, the Netlify frontend falls back to in-browser demo data so the create/list UI still works. Provision your own instance with one Bicep deployment (see the [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)), then point the frontend's API Configuration field at your Function App URL.
 
 ### Try the API (against your deployment):
 

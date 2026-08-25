@@ -2,30 +2,78 @@
 let apiBaseUrl = '';
 let usersCreatedCount = 0;
 let refreshCount = 0;
+let usingMockFallback = false;
 
-// Initialize the application
+const MOCK_STORAGE_KEY = 'aum-mock-users';
+
+function seedMockUsers() {
+    const now = Date.now();
+    return [
+        {
+            id: 'usr-demo-001',
+            name: 'Alex Rivera',
+            email: 'alex.rivera@contoso.com',
+            created_at: new Date(now - 2 * 86400000).toISOString()
+        },
+        {
+            id: 'usr-demo-002',
+            name: 'Jordan Lee',
+            email: 'jordan.lee@contoso.com',
+            created_at: new Date(now - 86400000).toISOString()
+        }
+    ];
+}
+
+function getMockUsers() {
+    try {
+        const raw = localStorage.getItem(MOCK_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                return parsed;
+            }
+        }
+    } catch (error) {
+        console.warn('Mock user cache unreadable, reseeding', error);
+    }
+    const seed = seedMockUsers();
+    localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(seed));
+    return seed;
+}
+
+function saveMockUsers(users) {
+    localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(users));
+}
+
+function enableMockFallback(reason) {
+    usingMockFallback = true;
+    const heading = document.querySelector('#demoNotice h3');
+    const body = document.querySelector('#demoNotice p');
+    if (heading) {
+        heading.textContent = 'In-browser demo (Azure Functions offline)';
+    }
+    if (body) {
+        body.innerHTML = 'The hosted Functions app is not reachable, so this page is using <span class="font-medium">local demo data</span> in your browser. Create and list still work so you can walk the UI. ' + (reason ? `<span class="block mt-1 text-xs opacity-80">${reason}</span>` : '');
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Azure Serverless User Management App initialized');
-    
-    // Set initial API URL from input
+
     const apiUrlInput = document.getElementById('apiUrl');
     apiBaseUrl = apiUrlInput.value;
-    
-    // Add event listeners
+
     setupEventListeners();
-    
-    // Load users on startup
     loadUsers();
 });
 
 function setupEventListeners() {
-    // API URL change handler
     document.getElementById('apiUrl').addEventListener('change', function(e) {
         apiBaseUrl = e.target.value;
+        usingMockFallback = false;
         console.log('API URL updated:', apiBaseUrl);
     });
-    
-    // User form submission
+
     document.getElementById('userForm').addEventListener('submit', function(e) {
         e.preventDefault();
         createUser();
@@ -34,14 +82,14 @@ function setupEventListeners() {
 
 async function testConnection() {
     const statusDiv = document.getElementById('connectionStatus');
-    
+
     if (!apiBaseUrl) {
         showStatus(statusDiv, 'error', 'Please enter an API URL first');
         return;
     }
-    
+
     showStatus(statusDiv, 'loading', 'Testing connection...');
-    
+
     try {
         const response = await fetch(`${apiBaseUrl}/api/users`, {
             method: 'GET',
@@ -50,41 +98,72 @@ async function testConnection() {
                 'X-Correlation-ID': generateCorrelationId()
             }
         });
-        
+
         if (response.ok) {
+            usingMockFallback = false;
             showStatus(statusDiv, 'success', '✅ Connection successful! API is responding.');
         } else {
-            showStatus(statusDiv, 'error', `❌ Connection failed with status: ${response.status}`);
+            enableMockFallback(`HTTP ${response.status}`);
+            showStatus(statusDiv, 'info', 'Azure Functions did not respond. Switched to in-browser demo data.');
         }
     } catch (error) {
         console.error('Connection test failed:', error);
-        showStatus(statusDiv, 'error', '❌ Connection failed. Please check the URL and network connectivity.');
+        enableMockFallback('Network error reaching Azure Functions');
+        showStatus(statusDiv, 'info', 'Azure Functions unreachable. Using in-browser demo data.');
     }
+}
+
+function createMockUser(userData) {
+    const users = getMockUsers();
+    const created = {
+        id: 'usr-' + Math.random().toString(36).slice(2, 10),
+        name: userData.name,
+        email: userData.email,
+        created_at: new Date().toISOString()
+    };
+    users.unshift(created);
+    saveMockUsers(users);
+    return created;
 }
 
 async function createUser() {
     const form = document.getElementById('userForm');
     const resultDiv = document.getElementById('createResult');
     const formData = new FormData(form);
-    
+
     const userData = {
         name: formData.get('name').trim(),
         email: formData.get('email').trim()
     };
-    
-    // Validate input
+
     if (!userData.name || !userData.email) {
         showStatus(resultDiv, 'error', 'Please fill in all required fields');
         return;
     }
-    
-    if (!apiBaseUrl) {
+
+    if (!apiBaseUrl && !usingMockFallback) {
         showStatus(resultDiv, 'error', 'Please configure the API URL first');
         return;
     }
-    
+
     showStatus(resultDiv, 'loading', 'Creating user...');
-    
+
+    const finishLocal = () => {
+        const created = createMockUser(userData);
+        showStatus(resultDiv, 'success', `✅ User "${created.name}" created in the local demo.`);
+        form.reset();
+        usersCreatedCount++;
+        updateStatistics();
+        displayUsers(getMockUsers());
+        refreshCount++;
+        updateStatistics();
+    };
+
+    if (usingMockFallback) {
+        finishLocal();
+        return;
+    }
+
     try {
         const response = await fetch(`${apiBaseUrl}/api/user`, {
             method: 'POST',
@@ -94,23 +173,22 @@ async function createUser() {
             },
             body: JSON.stringify(userData)
         });
-        
+
         const data = await response.json();
-        
+
         if (response.ok) {
             showStatus(resultDiv, 'success', `✅ User "${userData.name}" created successfully!`);
             form.reset();
             usersCreatedCount++;
             updateStatistics();
-            
-            // Refresh the users list
             await loadUsers();
         } else {
-            showStatus(resultDiv, 'error', `❌ Error: ${data.error || 'Failed to create user'}`);
+            throw new Error(data.error || 'Failed to create user');
         }
     } catch (error) {
         console.error('Error creating user:', error);
-        showStatus(resultDiv, 'error', '❌ Network error. Please check your connection and API URL.');
+        enableMockFallback('Create fell back after Azure Functions error');
+        finishLocal();
     }
 }
 
@@ -118,18 +196,30 @@ async function loadUsers() {
     const loadingDiv = document.getElementById('loadingUsers');
     const usersListDiv = document.getElementById('usersList');
     const errorDiv = document.getElementById('usersError');
-    
-    // Reset states
+
     loadingDiv.classList.remove('hidden');
     errorDiv.classList.add('hidden');
     usersListDiv.innerHTML = '';
-    
+
     if (!apiBaseUrl) {
         loadingDiv.classList.add('hidden');
         usersListDiv.innerHTML = '<p class="text-gray-500 text-center py-4">Please configure the API URL first</p>';
         return;
     }
-    
+
+    const showLocal = () => {
+        loadingDiv.classList.add('hidden');
+        errorDiv.classList.add('hidden');
+        displayUsers(getMockUsers());
+        refreshCount++;
+        updateStatistics();
+    };
+
+    if (usingMockFallback) {
+        showLocal();
+        return;
+    }
+
     try {
         const response = await fetch(`${apiBaseUrl}/api/users`, {
             method: 'GET',
@@ -138,7 +228,7 @@ async function loadUsers() {
                 'X-Correlation-ID': generateCorrelationId()
             }
         });
-        
+
         if (response.ok) {
             const users = await response.json();
             displayUsers(users);
@@ -149,8 +239,8 @@ async function loadUsers() {
         }
     } catch (error) {
         console.error('Error loading users:', error);
-        loadingDiv.classList.add('hidden');
-        errorDiv.classList.remove('hidden');
+        enableMockFallback('List fell back after Azure Functions error');
+        showLocal();
     } finally {
         loadingDiv.classList.add('hidden');
     }
@@ -158,7 +248,7 @@ async function loadUsers() {
 
 function displayUsers(users) {
     const usersListDiv = document.getElementById('usersList');
-    
+
     if (!users || users.length === 0) {
         usersListDiv.innerHTML = `
             <div class="text-center py-8">
@@ -168,11 +258,10 @@ function displayUsers(users) {
         `;
         return;
     }
-    
+
     const usersHtml = users.map(user => createUserCard(user)).join('');
     usersListDiv.innerHTML = usersHtml;
-    
-    // Update total users count
+
     document.getElementById('totalUsers').textContent = users.length;
 }
 
@@ -184,7 +273,7 @@ function createUserCard(user) {
         hour: '2-digit',
         minute: '2-digit'
     });
-    
+
     return `
         <div class="user-card bg-gray-50 p-4 rounded-lg border border-gray-200">
             <div class="flex items-start justify-between">
@@ -228,22 +317,21 @@ function showStatus(element, type, message) {
         loading: '<i class="fas fa-spinner fa-spin mr-2"></i>',
         info: '<i class="fas fa-info-circle mr-2"></i>'
     };
-    
+
     const colors = {
         success: 'text-green-700 bg-green-100 border-green-200',
         error: 'text-red-700 bg-red-100 border-red-200',
         loading: 'text-blue-700 bg-blue-100 border-blue-200',
         info: 'text-blue-700 bg-blue-100 border-blue-200'
     };
-    
+
     element.innerHTML = `
         <div class="flex items-center p-3 border rounded-md ${colors[type]}">
             ${icons[type]}
             <span>${message}</span>
         </div>
     `;
-    
-    // Auto-hide success messages after 5 seconds
+
     if (type === 'success') {
         setTimeout(() => {
             element.innerHTML = '';
@@ -266,11 +354,9 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
-// Global functions for HTML onclick handlers
 window.testConnection = testConnection;
 window.loadUsers = loadUsers;
 
-// Add some helpful console messages for developers
 console.log(`
 🚀 Azure Serverless User Management App
 📋 Available functions:
@@ -280,11 +366,8 @@ console.log(`
 
 🔧 API Configuration:
   Current URL: ${apiBaseUrl}
-  
-💡 Pro tip: Open browser developer tools to see detailed logs
 `);
 
-// Handle offline/online status
 window.addEventListener('online', function() {
     console.log('✅ Connection restored');
 });
@@ -295,4 +378,4 @@ window.addEventListener('offline', function() {
     statusElements.forEach(el => {
         showStatus(el, 'error', '❌ No internet connection detected');
     });
-}); 
+});
